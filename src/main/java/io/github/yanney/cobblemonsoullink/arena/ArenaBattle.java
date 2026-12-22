@@ -79,7 +79,8 @@ public final class ArenaBattle {
         for (int i = 0; i < 2; i++) {
             ServerPlayer p = players.get(i);
             us[i] = new PlayerBattleActor(p.getUUID(), Cobblemon.INSTANCE.getStorage().getParty(p).toBattleTeam(false, false, null));
-            NPCEntity npc = spawn(first, data.champions().get(i), first.position().add(forward.scale(DISTANCE)).add(side.scale(i * 3)));
+            // Le camp d'en face est vu en miroir : chaque champion se place derrière son propre Pokémon.
+            NPCEntity npc = spawn(first, data.champions().get(i), first.position().add(forward.scale(DISTANCE)).add(side.scale((1 - i) * 3)));
             champions.add(npc);
             List<BattlePokemon> team = npc.getParty().toBattleTeam(true, true, null);
             int skill = SoulLinkConfig.get().championSkill;
@@ -110,6 +111,7 @@ public final class ArenaBattle {
         // Sans cela, le corps et la tête gardent l'angle 0 et le champion peut tourner le dos aux joueurs.
         npc.setYBodyRot(npc.getYRot());
         npc.setYHeadRot(npc.getYRot());
+        if (champion.skin() != null) npc.setForcedResourceIdentifier(ResourceLocation.parse(champion.skin()));
         npc.setCustomName(Component.literal(champion.name()));
         npc.setCustomNameVisible(true);
         npc.setPersistenceRequired();
