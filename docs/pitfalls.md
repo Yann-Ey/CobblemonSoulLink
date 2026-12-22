@@ -7,3 +7,4 @@
 - **`RandomBattleAI` bloque un combat en duo** quand il ne reste qu'un Pokémon : elle répond « default » pour la place vide, Showdown refuse, et personne n'est relancé. L'interface des joueurs envoie « pass » ; les tests remplacent donc « default » par « pass ».
 - **Angle d'un PNJ :** `moveTo` ne tourne ni le corps ni la tête. Il faut aussi `setYBodyRot` et `setYHeadRot`, sinon il tourne le dos aux joueurs.
 - **Noms des Pokémon :** `getString()` côté serveur donne le nom anglais. On garde la clé de traduction, et chaque joueur lit le nom dans sa langue.
+- **`RandomBattleAI` pour un joueur simulé** : effacer `willBeSwitchedIn` avant chaque choix, Cobblemon ne le fait que pour ses PNJ. Sinon un Pokémon rappelé de force ne peut plus revenir et le test se bloque une fois sur quelques-unes (vu sur `main` le 22/12). Sans effet pour de vrais joueurs.

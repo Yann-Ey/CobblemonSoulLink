@@ -14,6 +14,7 @@ import net.minecraft.client.KeyMapping;
 public class SoulLinkClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        BattleKey.register();
         KeyMapping toggle = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.cobblemonsoullink.hud", InputConstants.KEY_H, "key.categories.cobblemonsoullink"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
