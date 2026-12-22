@@ -107,6 +107,9 @@ public final class ArenaBattle {
         NPCEntity npc = CobblemonEntities.NPC.create(near.serverLevel());
         npc.setNpc(NPCClasses.getByIdentifier(NPC_CLASS));
         npc.moveTo(at.x, at.y, at.z, near.getYRot() + 180, 0);
+        // Sans cela, le corps et la tête gardent l'angle 0 et le champion peut tourner le dos aux joueurs.
+        npc.setYBodyRot(npc.getYRot());
+        npc.setYHeadRot(npc.getYRot());
         npc.setCustomName(Component.literal(champion.name()));
         npc.setCustomNameVisible(true);
         npc.setPersistenceRequired();

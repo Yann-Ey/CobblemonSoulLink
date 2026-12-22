@@ -81,6 +81,12 @@ public final class LinkBook {
         return pair;
     }
 
+    /** Met à jour le nom d'un Pokémon suivi (évolution, surnom). */
+    public void rename(UUID pokemon, String name) {
+        Pair pair = pairOf(pokemon);
+        if (pair != null) pair.names[pair.slotOf(pokemon)] = name;
+    }
+
     public Pair pairOf(UUID pokemon) {
         for (Pair p : pairs) if (p.slotOf(pokemon) >= 0) return p;
         return null;

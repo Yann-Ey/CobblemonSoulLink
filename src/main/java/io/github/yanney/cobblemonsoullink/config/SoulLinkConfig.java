@@ -21,6 +21,8 @@ public class SoulLinkConfig {
     public boolean levelCap = true;
     /** Niveau de jeu des champions (0 à 5, échelle de Cobblemon). */
     public int championSkill = 5;
+    /** Niveau de tous les Pokémon pendant le duel final. */
+    public int duelLevel = 50;
     /** Soigne les deux équipes avant chaque arène. */
     public boolean healBeforeArena = true;
 

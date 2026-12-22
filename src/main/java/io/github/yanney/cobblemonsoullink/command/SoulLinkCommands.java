@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.yanney.cobblemonsoullink.arena.ArenaBattle;
+import io.github.yanney.cobblemonsoullink.arena.FinalDuel;
 import io.github.yanney.cobblemonsoullink.link.LinkBook;
 import io.github.yanney.cobblemonsoullink.link.LinkEvents;
 import io.github.yanney.cobblemonsoullink.link.LinkState;
@@ -20,7 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/** /soullink start | paires | arene | debug … */
+/** /soullink start | paires | arene | duel | debug … */
 public final class SoulLinkCommands {
     private SoulLinkCommands() {}
 
@@ -32,8 +33,10 @@ public final class SoulLinkCommands {
                                 .then(argument("joueur2", EntityArgument.player()).executes(SoulLinkCommands::start))))
                 .then(literal("arene").requires(s -> s.hasPermission(2))
                         .then(argument("numero", IntegerArgumentType.integer(1)).executes(SoulLinkCommands::arena)))
+                .then(literal("duel").requires(s -> s.hasPermission(2)).executes(SoulLinkCommands::duel))
                 .then(literal("debug").requires(s -> s.hasPermission(2))
                         .then(literal("lier").executes(SoulLinkCommands::linkTeams))
+                        .then(literal("badges").then(argument("nombre", IntegerArgumentType.integer(0, 8)).executes(SoulLinkCommands::setBadges)))
                         .then(literal("ko").then(argument("place", IntegerArgumentType.integer(1, 6)).executes(SoulLinkCommands::knockOut)))));
     }
 
@@ -54,7 +57,7 @@ public final class SoulLinkCommands {
         for (LinkBook.Pair p : book.pairs()) {
             ChatFormatting color = p.dead() ? ChatFormatting.DARK_GRAY : p.complete() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY;
             Component line = Component.translatable("soullink.pair_line", LinkEvents.zoneName(p.zone),
-                    p.name(0).isEmpty() ? "?" : p.name(0), p.name(1).isEmpty() ? "?" : p.name(1), p.dead() ? "†" : "").withStyle(color);
+                    LinkEvents.name(p, 0), LinkEvents.name(p, 1), p.dead() ? "†" : "").withStyle(color);
             ctx.getSource().sendSuccess(() -> line, false);
         }
         return book.pairs().size();
@@ -63,6 +66,19 @@ public final class SoulLinkCommands {
     private static int arena(CommandContext<CommandSourceStack> ctx) {
         Component refusal = ArenaBattle.start(ctx.getSource().getServer(), IntegerArgumentType.getInteger(ctx, "numero") - 1);
         return refusal == null ? 1 : fail(ctx, refusal);
+    }
+
+    private static int duel(CommandContext<CommandSourceStack> ctx) {
+        Component refusal = FinalDuel.start(ctx.getSource().getServer());
+        return refusal == null ? 1 : fail(ctx, refusal);
+    }
+
+    private static int setBadges(CommandContext<CommandSourceStack> ctx) {
+        LinkState state = LinkState.of(ctx.getSource().getServer());
+        state.book().setBadges(IntegerArgumentType.getInteger(ctx, "nombre"));
+        state.setDirty();
+        ctx.getSource().sendSuccess(() -> Component.translatable("soullink.badges_set", state.book().badges()), true);
+        return 1;
     }
 
     /** Lie les deux équipes actuelles place par place (essais rapides et secours en tournage). */
