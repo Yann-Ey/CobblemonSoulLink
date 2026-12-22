@@ -1,0 +1,47 @@
+package io.github.yanney.cobblemonsoullink.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import io.github.yanney.cobblemonsoullink.CobblemonSoulLink;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Réglages du mod, lus depuis config/cobblemonsoullink.json (créé au premier lancement). */
+public class SoulLinkConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static SoulLinkConfig instance = new SoulLinkConfig();
+
+    /** Une seule capture par joueur et par biome. */
+    public boolean oneCatchPerBiome = true;
+    /** L'expérience s'arrête au niveau maximum de la prochaine arène. */
+    public boolean levelCap = true;
+    /** Niveau de jeu des champions (0 à 5, échelle de Cobblemon). */
+    public int championSkill = 5;
+    /** Soigne les deux équipes avant chaque arène. */
+    public boolean healBeforeArena = true;
+
+    public static SoulLinkConfig get() {
+        return instance;
+    }
+
+    public static void load() {
+        Path path = FabricLoader.getInstance().getConfigDir().resolve("cobblemonsoullink.json");
+        try {
+            if (Files.exists(path)) {
+                try (Reader reader = Files.newBufferedReader(path)) {
+                    SoulLinkConfig read = GSON.fromJson(reader, SoulLinkConfig.class);
+                    if (read != null) instance = read;
+                }
+            }
+            try (Writer writer = Files.newBufferedWriter(path)) {
+                GSON.toJson(instance, writer);
+            }
+        } catch (Exception e) {
+            CobblemonSoulLink.LOGGER.error("Config illisible, réglages par défaut utilisés", e);
+        }
+    }
+}

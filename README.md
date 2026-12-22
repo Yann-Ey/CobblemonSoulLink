@@ -1,0 +1,20 @@
+# Cobblemon Soul Link
+
+Mod Fabric 1.21.1 pour Cobblemon 1.8.4 : une aventure à deux où les Pokémon sont liés par paires.
+
+- Une capture par joueur et par biome. Les deux captures d'un même biome forment une paire.
+- Un Pokémon K.O. est perdu pour toujours, et son âme sœur avec lui. Si elle est en combat, elle le finit puis disparaît.
+- Huit arènes, toujours à deux joueurs contre deux champions.
+- L'expérience s'arrête au niveau maximum de la prochaine arène.
+
+Conception : https://claude.ai/artifact/WV48pZLugJaUGH5CamZoiC
+
+## Commandes
+- `/soullink start <joueur1> <joueur2>` : nouvelle aventure (efface la précédente)
+- `/soullink arene <1 à 8>` : lance l'arène devant le premier joueur
+- `/soullink paires` : liste des paires
+- `/soullink debug lier` : lie les deux équipes place par place
+- `/soullink debug ko <1 à 6>` : met K.O. un Pokémon de son équipe
+
+## Construire
+`./gradlew build` puis `./gradlew runGametest` (combats entiers avec deux joueurs simulés).

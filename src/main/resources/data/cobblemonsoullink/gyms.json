@@ -1,0 +1,196 @@
+[
+  {
+    "type": "rock",
+    "levelCap": 16,
+    "champions": [
+      {
+        "name": "Pierre",
+        "team": [
+          "geodude level=14",
+          "onix level=15",
+          "nosepass level=16"
+        ]
+      },
+      {
+        "name": "Pierrick",
+        "team": [
+          "cranidos level=14",
+          "aron level=15",
+          "larvitar level=16"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "grass",
+    "levelCap": 26,
+    "champions": [
+      {
+        "name": "Érika",
+        "team": [
+          "weepinbell level=24",
+          "tangela level=25",
+          "gloom level=26"
+        ]
+      },
+      {
+        "name": "Flo",
+        "team": [
+          "roselia level=24",
+          "grotle level=25",
+          "cherrim level=26"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "ghost",
+    "levelCap": 32,
+    "champions": [
+      {
+        "name": "Mortimer",
+        "team": [
+          "haunter level=30",
+          "misdreavus level=31",
+          "gengar level=32"
+        ]
+      },
+      {
+        "name": "Kiméra",
+        "team": [
+          "drifblim level=30",
+          "duskull level=31",
+          "mismagius level=32"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "water",
+    "levelCap": 38,
+    "champions": [
+      {
+        "name": "Ondine",
+        "team": [
+          "starmie level=35",
+          "golduck level=36",
+          "lapras level=37",
+          "staryu level=38"
+        ]
+      },
+      {
+        "name": "Lovis",
+        "team": [
+          "floatzel level=35",
+          "gastrodon level=36",
+          "quagsire level=37",
+          "gyarados level=38"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "steel",
+    "levelCap": 44,
+    "champions": [
+      {
+        "name": "Jasmine",
+        "team": [
+          "magneton level=41",
+          "skarmory level=42",
+          "forretress level=43",
+          "steelix level=44"
+        ]
+      },
+      {
+        "name": "Charles",
+        "team": [
+          "bronzong level=41",
+          "metang level=42",
+          "bastiodon level=43",
+          "steelix level=44"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "ice",
+    "levelCap": 50,
+    "champions": [
+      {
+        "name": "Frédo",
+        "team": [
+          "dewgong level=47",
+          "piloswine level=47",
+          "cloyster level=48",
+          "lapras level=49",
+          "jynx level=50"
+        ]
+      },
+      {
+        "name": "Gladys",
+        "team": [
+          "sneasel level=47",
+          "abomasnow level=47",
+          "medicham level=48",
+          "froslass level=49",
+          "glaceon level=50"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "electric",
+    "levelCap": 56,
+    "champions": [
+      {
+        "name": "Major Bob",
+        "team": [
+          "electrode level=53",
+          "raichu level=53",
+          "magnezone level=54",
+          "jolteon level=55",
+          "electabuzz level=56"
+        ]
+      },
+      {
+        "name": "Tanguy",
+        "team": [
+          "raichu level=53",
+          "luxray level=53",
+          "electivire level=54",
+          "ambipom level=55",
+          "octillery level=56"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "mixed",
+    "levelCap": 62,
+    "champions": [
+      {
+        "name": "Sacha",
+        "team": [
+          "pikachu level=59",
+          "charizard level=59",
+          "snorlax level=59",
+          "venusaur level=60",
+          "blastoise level=61",
+          "lucario level=62"
+        ]
+      },
+      {
+        "name": "Barry",
+        "team": [
+          "staraptor level=59",
+          "heracross level=59",
+          "floatzel level=59",
+          "roserade level=60",
+          "rapidash level=61",
+          "empoleon level=62"
+        ]
+      }
+    ]
+  }
+]

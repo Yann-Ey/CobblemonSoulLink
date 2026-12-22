@@ -1,0 +1,239 @@
+package io.github.yanney.cobblemonsoullink.gametest;
+
+import com.cobblemon.mod.common.Cobblemon;
+import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
+import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
+import com.cobblemon.mod.common.api.pokemon.PokemonProperties;
+import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
+import com.cobblemon.mod.common.battles.BattleRegistry;
+import com.cobblemon.mod.common.battles.ShowdownActionRequest;
+import com.cobblemon.mod.common.battles.ai.RandomBattleAI;
+import com.cobblemon.mod.common.pokemon.Pokemon;
+import com.mojang.authlib.GameProfile;
+import io.github.yanney.cobblemonsoullink.arena.ArenaBattle;
+import io.github.yanney.cobblemonsoullink.arena.Gyms;
+import io.github.yanney.cobblemonsoullink.link.LinkBook;
+import io.github.yanney.cobblemonsoullink.link.LinkEvents;
+import io.github.yanney.cobblemonsoullink.link.LinkState;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
+
+/** Tests en jeu avec deux joueurs simulés, sur un vrai serveur et de vrais combats Cobblemon. */
+public class SoulLinkGameTest implements FabricGameTest {
+    private static final int BATTLE_TICKS = 100000;
+    private static final int STALL_TICKS = 4000;
+    private static final String[] TEAM_A = {"charizard", "blastoise", "venusaur", "pidgeot", "gyarados", "machamp"};
+    private static final String[] TEAM_B = {"gengar", "alakazam", "arcanine", "snorlax", "lapras", "nidoking"};
+
+    /** Les seize équipes n'utilisent que des Pokémon qui existent vraiment dans Cobblemon. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "equipes")
+    public void gymTeamsAreValid(GameTestHelper helper) {
+        helper.assertTrue(Gyms.count() == 8, "8 arènes attendues, trouvé " + Gyms.count());
+        for (int i = 0; i < Gyms.count(); i++) for (Gyms.Champion c : Gyms.get(i).champions()) for (String line : c.team()) {
+            var species = PokemonSpecies.getByName(line.split(" ")[0]);
+            helper.assertTrue(species != null && species.getImplemented(), c.name() + " : espèce absente de Cobblemon : " + line);
+            Pokemon p = PokemonProperties.Companion.parse(line).create();
+            helper.assertTrue(p.getSpecies() == species && p.getLevel() <= Gyms.get(i).levelCap(), c.name() + " : mauvais Pokémon : " + line);
+        }
+        helper.succeed();
+    }
+
+    /** Hors combat : la mort emporte l'âme sœur, même après une évolution et un échange. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "lien", timeoutTicks = 200)
+    public void linkSurvivesEvolutionAndTrade(GameTestHelper helper) {
+        ServerPlayer a = join(helper, "Alice", 0), b = join(helper, "Bob", 1);
+        begin(a, b);
+        Pokemon mine = give(a, "charmander", 20), theirs = give(b, "gastly", 20);
+        Pokemon spareA = give(a, "pidgey", 20), spareB = give(b, "rattata", 20);
+        link(a, b);
+        mine.setSpecies(PokemonSpecies.getByName("charmeleon"));
+        // Échange : chacun reçoit le Pokémon de l'autre.
+        party(a).remove(mine);
+        party(b).remove(theirs);
+        party(a).add(theirs);
+        party(b).add(mine);
+        mine.setCurrentHealth(0);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(party(b).get(mine.getUuid()) == null, "le Pokémon K.O. doit être perdu");
+            helper.assertTrue(party(a).get(theirs.getUuid()) == null, "son âme sœur doit être perdue");
+            helper.assertTrue(party(a).get(spareA.getUuid()) != null && party(b).get(spareB.getUuid()) != null, "les autres paires doivent survivre");
+            leave(a, b);
+            helper.succeed();
+        });
+    }
+
+    /** Deux joueurs bien plus forts : l'arène entière est jouée et le badge gagné. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "arene_gagnee", timeoutTicks = BATTLE_TICKS)
+    public void strongTeamsWinTheFirstGym(GameTestHelper helper) {
+        playArena(helper, 0, 60, true);
+    }
+
+    /** Deux joueurs trop faibles contre les équipes complètes de la 8e arène : défaite et paires perdues. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "arene_perdue", timeoutTicks = BATTLE_TICKS)
+    public void weakTeamsLoseTheLastGym(GameTestHelper helper) {
+        playArena(helper, 7, 10, false);
+    }
+
+    private void playArena(GameTestHelper helper, int gym, int level, boolean expectWin) {
+        ServerPlayer a = join(helper, "Alice", 0), b = join(helper, "Bob", 1);
+        MinecraftServer server = helper.getLevel().getServer();
+        begin(a, b);
+        for (String s : TEAM_A) give(a, s, level);
+        for (String s : TEAM_B) give(b, s, level);
+        link(a, b);
+        LinkBook book = LinkState.of(server).book();
+        book.setBadges(gym);
+        Component refusal = ArenaBattle.start(server, gym);
+        helper.assertTrue(refusal == null, "refus : " + (refusal == null ? "" : refusal.getString()));
+        PokemonBattle battle = BattleRegistry.getBattle(ArenaBattle.battleId());
+        int actors = 0;
+        for (BattleActor ignored : battle.getActors()) actors++;
+        helper.assertTrue(actors == 4, "4 combattants attendus, trouvé " + actors);
+        helper.assertTrue(BattleRegistry.getBattleByParticipatingPlayer(a) == battle
+                && BattleRegistry.getBattleByParticipatingPlayer(b) == battle, "les deux joueurs doivent être dans le même combat");
+        boolean[] sawCondemned = {false};
+        long[] endedAt = {-1};
+        int[] progress = {0, 0}; // lignes du journal de combat, ticks sans nouvelle ligne
+        helper.onEachTick(() -> {
+            if (endedAt[0] < 0) {
+                for (ServerPlayer p : new ServerPlayer[]{a, b}) {
+                    p.serverLevel().getChunkSource().move(p);
+                    playRandomly(p);
+                }
+                if (ArenaBattle.battleId() != null) {
+                    int lines = battle.getBattleLog().size();
+                    progress[1] = lines == progress[0] ? progress[1] + 1 : 0;
+                    progress[0] = lines;
+                    if (progress[1] > STALL_TICKS) helper.fail("combat bloqué : " + describe(battle));
+                    // Pendant le combat, un condamné reste dans l'équipe : il finit le combat.
+                    for (UUID id : book.condemned()) {
+                        sawCondemned[0] = true;
+                        helper.assertTrue(party(a).get(id) != null || party(b).get(id) != null, "condamné retiré en plein combat");
+                    }
+                    return;
+                }
+                endedAt[0] = helper.getTick();
+                return;
+            }
+            if (helper.getTick() < endedAt[0] + 40) return;
+            int dead = 0;
+            for (LinkBook.Pair pair : book.pairs()) {
+                for (int slot = 0; slot < 2; slot++) {
+                    boolean present = party(slot == 0 ? a : b).get(pair.pokemon(slot)) != null;
+                    helper.assertTrue(present != pair.dead(), "paire " + pair.name(0) + "/" + pair.name(1) + " : mort=" + pair.dead() + " présent=" + present);
+                }
+                if (pair.dead()) dead++;
+            }
+            helper.assertTrue(book.condemned().isEmpty(), "il reste des condamnés");
+            helper.assertTrue(book.badges() == (expectWin ? gym + 1 : gym), "badges : " + book.badges());
+            if (!expectWin) helper.assertTrue(sawCondemned[0] && dead == 6, "toutes les paires doivent être perdues, trouvé " + dead);
+            leave(a, b);
+            helper.succeed();
+        });
+    }
+
+    /** Une déconnexion arrête le combat sans tuer personne, et l'arène peut être relancée. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "deconnexion", timeoutTicks = 400)
+    public void disconnectStopsTheArenaWithoutDeaths(GameTestHelper helper) {
+        ServerPlayer a = join(helper, "Alice", 0), b = join(helper, "Bob", 1);
+        MinecraftServer server = helper.getLevel().getServer();
+        begin(a, b);
+        give(a, "charizard", 30);
+        give(b, "gengar", 30);
+        link(a, b);
+        helper.assertTrue(ArenaBattle.start(server, 0) == null, "l'arène doit démarrer");
+        helper.runAfterDelay(60, () -> {
+            // Un joueur simulé n'a pas de vraie connexion : on déclenche nous-mêmes l'événement que Cobblemon écoute.
+            ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(b.connection, server);
+            server.getPlayerList().remove(b);
+        });
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(ArenaBattle.battleId() == null, "l'arène doit être libérée");
+            helper.assertTrue(BattleRegistry.getBattleByParticipatingPlayer(a) == null, "Alice est restée bloquée en combat");
+            helper.assertTrue(!LinkState.of(server).book().pairs().get(0).dead(), "personne ne doit mourir");
+            server.getPlayerList().remove(a);
+            helper.succeed();
+        });
+    }
+
+    /** État du combat, pour comprendre un blocage. */
+    private static String describe(PokemonBattle battle) {
+        StringBuilder out = new StringBuilder("tour " + battle.getTurn());
+        for (BattleActor actor : battle.getActors()) {
+            out.append("\n").append(actor.getName().getString()).append(" doit choisir=").append(actor.getMustChoose())
+                    .append(" attend=").append(actor.getRequest() == null ? "?" : actor.getRequest().getWait())
+                    .append(" réponses=").append(actor.getResponses());
+            actor.getPokemonList().forEach(p -> out.append(" ").append(p.getName().getString()).append(":").append(p.getHealth()));
+        }
+        var log = battle.getBattleLog();
+        out.append("\n").append(String.join("\n", log.subList(Math.max(0, log.size() - 6), log.size())));
+        return out.toString();
+    }
+
+    private static void begin(ServerPlayer a, ServerPlayer b) {
+        ArenaBattle.reset();
+        LinkState.of(a.server).book().start(a.getUUID(), b.getUUID());
+    }
+
+    /** Lie les deux équipes place par place. */
+    private static void link(ServerPlayer a, ServerPlayer b) {
+        for (int i = 0; i < 6; i++) for (ServerPlayer p : new ServerPlayer[]{a, b}) {
+            Pokemon pokemon = party(p).get(i);
+            if (pokemon != null) LinkEvents.capture(p, pokemon, "cobblemonsoullink:place_" + (i + 1));
+        }
+    }
+
+    private static com.cobblemon.mod.common.api.storage.party.PlayerPartyStore party(ServerPlayer p) {
+        return Cobblemon.INSTANCE.getStorage().getParty(p);
+    }
+
+    private static Pokemon give(ServerPlayer p, String species, int level) {
+        Pokemon pokemon = PokemonProperties.Companion.parse(species + " level=" + level).create();
+        party(p).add(pokemon);
+        return pokemon;
+    }
+
+    private static void leave(ServerPlayer... players) {
+        for (ServerPlayer p : players) p.server.getPlayerList().remove(p);
+    }
+
+    /** Joue un coup au hasard dès que Cobblemon attend le choix de ce joueur. */
+    private static void playRandomly(ServerPlayer player) {
+        PokemonBattle battle = BattleRegistry.getBattleByParticipatingPlayer(player);
+        if (battle == null || battle.getEnded()) return;
+        BattleActor actor = battle.getActor(player);
+        if (actor == null || !actor.getMustChoose()) return;
+        ShowdownActionRequest request = actor.getRequest();
+        if (request == null || request.getWait()) return;
+        RandomBattleAI ai = new RandomBattleAI();
+        actor.setActionResponses(request.iterate(actor.getActivePokemon(),
+                (active, moves, force) -> ai.choose(active, battle, actor.getSide(), moves, force)));
+    }
+
+    private static ServerPlayer join(GameTestHelper helper, String name, int index) {
+        MinecraftServer server = helper.getLevel().getServer();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), profile, ClientInformation.createDefault());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, CommonListenerCookie.createInitial(profile, false));
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1 + index * 2, 1, 2)));
+        player.teleportTo(helper.getLevel(), at.x, at.y, at.z, 0f, 0f);
+        player.setInvulnerable(true);
+        return player;
+    }
+}
