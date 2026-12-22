@@ -74,6 +74,13 @@ dependencies {
     // icu4j est une bibliothèque « client » de Minecraft : Loom l'enlève du serveur de dev. GraalVM en a besoin.
     devServerExtra "com.ibm.icu:icu4j:73.2"
 
+    // ./gradlew runGametest -Pduo=<chemin du jar Cobblemon Duo> : mêmes combats, avec l'IA Run and Bun des champions.
+    if (project.hasProperty('duo')) {
+        modLocalRuntime files(project.property('duo'))
+        modLocalRuntime "maven.modrinth:KWljXemF:J0psJyK5"
+        modLocalRuntime "maven.modrinth:architectury-api:WklfM1A0"
+    }
+
     // Tests unitaires (logique pure, réglages) avec l'environnement Fabric chargé.
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }

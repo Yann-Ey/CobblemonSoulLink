@@ -9,6 +9,14 @@ Mod Fabric 1.21.1 pour Cobblemon 1.8.4 : une aventure à deux où les Pokémon s
 
 Conception : https://claude.ai/artifact/WV48pZLugJaUGH5CamZoiC
 
+## Installer
+Fabric API et Cobblemon sont obligatoires. Pour que les champions jouent avec l'IA Run and Bun, ajouter aussi, chez les deux joueurs :
+- Cobblemon Duo (dépôt CobblemonDuo)
+- l'IA de dresseurs : https://modrinth.com/mod/KWljXemF (version 0.17.1-beta)
+- Architectury : https://modrinth.com/mod/architectury-api
+
+Sans eux, le mod marche avec l'IA normale de Cobblemon.
+
 ## Commandes
 - `/soullink start <joueur1> <joueur2>` : nouvelle aventure (efface la précédente)
 - `/soullink arene <1 à 8>` : lance l'arène devant le premier joueur

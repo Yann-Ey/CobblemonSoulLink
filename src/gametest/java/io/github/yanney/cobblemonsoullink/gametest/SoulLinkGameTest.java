@@ -2,10 +2,12 @@ package io.github.yanney.cobblemonsoullink.gametest;
 
 import com.cobblemon.mod.common.Cobblemon;
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
+import com.cobblemon.mod.common.api.battles.model.actor.AIBattleActor;
 import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
 import com.cobblemon.mod.common.api.pokemon.PokemonProperties;
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
 import com.cobblemon.mod.common.battles.BattleRegistry;
+import com.cobblemon.mod.common.battles.BattleTypes;
 import com.cobblemon.mod.common.battles.DefaultActionResponse;
 import com.cobblemon.mod.common.battles.PassActionResponse;
 import com.cobblemon.mod.common.battles.ShowdownActionRequest;
@@ -21,6 +23,7 @@ import io.github.yanney.cobblemonsoullink.link.LinkBook;
 import io.github.yanney.cobblemonsoullink.link.LinkEvents;
 import io.github.yanney.cobblemonsoullink.link.LinkState;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
@@ -111,6 +114,14 @@ public class SoulLinkGameTest implements FabricGameTest {
         int actors = 0;
         for (BattleActor ignored : battle.getActors()) actors++;
         helper.assertTrue(actors == 4, "4 combattants attendus, trouvé " + actors);
+        helper.assertTrue(battle.getFormat().getBattleType() == BattleTypes.INSTANCE.getMULTI(), "le combat doit rester à quatre");
+        if (FabricLoader.getInstance().isModLoaded("cobblemonduo")) {
+            for (BattleActor actor : battle.getActors()) if (actor instanceof AIBattleActor champion) {
+                String ai = champion.getBattleAI().getClass().getSimpleName();
+                helper.assertTrue(!ai.equals("StrongBattleAI"), "Cobblemon Duo est là, mais le champion a gardé l'IA de Cobblemon");
+                CobblemonSoulLink.LOGGER.info("IA de {} : {}", actor.getName().getString(), ai);
+            }
+        }
         helper.assertTrue(BattleRegistry.getBattleByParticipatingPlayer(a) == battle
                 && BattleRegistry.getBattleByParticipatingPlayer(b) == battle, "les deux joueurs doivent être dans le même combat");
         boolean[] sawCondemned = {false};
