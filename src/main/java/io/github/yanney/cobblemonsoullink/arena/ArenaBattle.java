@@ -22,9 +22,11 @@ import io.github.yanney.cobblemonsoullink.config.SoulLinkConfig;
 import io.github.yanney.cobblemonsoullink.link.LinkBook;
 import io.github.yanney.cobblemonsoullink.link.LinkState;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -42,6 +44,8 @@ public final class ArenaBattle {
     private static final ResourceLocation NPC_CLASS = ResourceLocation.fromNamespaceAndPath("cobblemon", "standard");
     /** Distance entre les joueurs et les champions, en blocs. */
     private static final double DISTANCE = 8;
+    /** Recherche du sol sous les champions, en blocs vers le haut et vers le bas. */
+    private static final int GROUND_SEARCH = 5;
 
     private static UUID battleId;
     private static int gym = -1;
@@ -104,10 +108,29 @@ public final class ArenaBattle {
         return false;
     }
 
+    /** Hauteur du sol près de ce point, pour ne pas enterrer un champion ni le laisser flotter sur un terrain en pente. */
+    private static double groundY(ServerLevel level, Vec3 at) {
+        BlockPos base = BlockPos.containing(at);
+        // Du plus proche au plus loin : dans un bâtiment, le sol doit passer avant le toit.
+        for (int distance = 0; distance <= GROUND_SEARCH; distance++) {
+            if (canStand(level, base.above(distance))) return base.getY() + distance;
+            if (canStand(level, base.below(distance))) return base.getY() - distance;
+        }
+        return at.y;
+    }
+
+    private static boolean canStand(ServerLevel level, BlockPos feet) {
+        return isFree(level, feet) && isFree(level, feet.above()) && !isFree(level, feet.below());
+    }
+
+    private static boolean isFree(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
     private static NPCEntity spawn(ServerPlayer near, Gyms.Champion champion, Vec3 at) {
         NPCEntity npc = CobblemonEntities.NPC.create(near.serverLevel());
         npc.setNpc(NPCClasses.getByIdentifier(NPC_CLASS));
-        npc.moveTo(at.x, at.y, at.z, near.getYRot() + 180, 0);
+        npc.moveTo(at.x, groundY(near.serverLevel(), at), at.z, near.getYRot() + 180, 0);
         // Sans cela, le corps et la tête gardent l'angle 0 et le champion peut tourner le dos aux joueurs.
         npc.setYBodyRot(npc.getYRot());
         npc.setYHeadRot(npc.getYRot());
