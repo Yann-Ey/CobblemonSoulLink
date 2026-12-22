@@ -18,5 +18,9 @@ Conception : https://claude.ai/artifact/WV48pZLugJaUGH5CamZoiC
 - `/soullink debug badges <0 à 8>` : fixe le nombre de badges
 - `/soullink debug ko <1 à 6>` : met K.O. un Pokémon de son équipe
 
+## À l'écran
+Badges en haut. En bas à droite, les deux joueurs reliés par un fil rouge et le nombre de paires en vie. Le fil casse à chaque mort.
+La touche H cache ou montre cet affichage (modifiable dans les contrôles). Il se cache tout seul en combat.
+
 ## Construire
 `./gradlew build` puis `./gradlew runGametest` (combats entiers avec deux joueurs simulés).
