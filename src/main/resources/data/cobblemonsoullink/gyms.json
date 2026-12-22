@@ -4,7 +4,7 @@
     "levelCap": 16,
     "champions": [
       {
-        "name": "Pierre",
+        "name": "Pierre", "skin": "cobblemonsoullink:pierre",
         "team": [
           "geodude level=14",
           "onix level=15",
@@ -12,7 +12,7 @@
         ]
       },
       {
-        "name": "Pierrick",
+        "name": "Pierrick", "skin": "cobblemonsoullink:pierrick",
         "team": [
           "cranidos level=14",
           "aron level=15",
@@ -26,7 +26,7 @@
     "levelCap": 26,
     "champions": [
       {
-        "name": "Érika",
+        "name": "Érika", "skin": "cobblemonsoullink:erika",
         "team": [
           "weepinbell level=24",
           "tangela level=25",
@@ -34,7 +34,7 @@
         ]
       },
       {
-        "name": "Flo",
+        "name": "Flo", "skin": "cobblemonsoullink:flo",
         "team": [
           "roselia level=24",
           "grotle level=25",
@@ -48,7 +48,7 @@
     "levelCap": 32,
     "champions": [
       {
-        "name": "Mortimer",
+        "name": "Mortimer", "skin": "cobblemonsoullink:mortimer",
         "team": [
           "haunter level=30",
           "misdreavus level=31",
@@ -56,7 +56,7 @@
         ]
       },
       {
-        "name": "Kiméra",
+        "name": "Kiméra", "skin": "cobblemonsoullink:kimera",
         "team": [
           "drifblim level=30",
           "duskull level=31",
@@ -70,7 +70,7 @@
     "levelCap": 38,
     "champions": [
       {
-        "name": "Ondine",
+        "name": "Ondine", "skin": "cobblemonsoullink:ondine",
         "team": [
           "starmie level=35",
           "golduck level=36",
@@ -79,7 +79,7 @@
         ]
       },
       {
-        "name": "Lovis",
+        "name": "Lovis", "skin": "cobblemonsoullink:lovis",
         "team": [
           "floatzel level=35",
           "gastrodon level=36",
@@ -94,7 +94,7 @@
     "levelCap": 44,
     "champions": [
       {
-        "name": "Jasmine",
+        "name": "Jasmine", "skin": "cobblemonsoullink:jasmine",
         "team": [
           "magneton level=41",
           "skarmory level=42",
@@ -103,7 +103,7 @@
         ]
       },
       {
-        "name": "Charles",
+        "name": "Charles", "skin": "cobblemonsoullink:charles",
         "team": [
           "bronzong level=41",
           "metang level=42",
@@ -118,7 +118,7 @@
     "levelCap": 50,
     "champions": [
       {
-        "name": "Frédo",
+        "name": "Frédo", "skin": "cobblemonsoullink:fredo",
         "team": [
           "dewgong level=47",
           "piloswine level=47",
@@ -128,7 +128,7 @@
         ]
       },
       {
-        "name": "Gladys",
+        "name": "Gladys", "skin": "cobblemonsoullink:gladys",
         "team": [
           "sneasel level=47",
           "abomasnow level=47",
@@ -144,7 +144,7 @@
     "levelCap": 56,
     "champions": [
       {
-        "name": "Major Bob",
+        "name": "Major Bob", "skin": "cobblemonsoullink:major_bob",
         "team": [
           "electrode level=53",
           "raichu level=53",
@@ -154,7 +154,7 @@
         ]
       },
       {
-        "name": "Tanguy",
+        "name": "Tanguy", "skin": "cobblemonsoullink:tanguy",
         "team": [
           "raichu level=53",
           "luxray level=53",
@@ -170,7 +170,7 @@
     "levelCap": 62,
     "champions": [
       {
-        "name": "Sacha",
+        "name": "Sacha", "skin": "cobblemonsoullink:sacha",
         "team": [
           "pikachu level=59",
           "charizard level=59",
@@ -181,7 +181,7 @@
         ]
       },
       {
-        "name": "Barry",
+        "name": "Barry", "skin": "cobblemonsoullink:barry",
         "team": [
           "staraptor level=59",
           "heracross level=59",

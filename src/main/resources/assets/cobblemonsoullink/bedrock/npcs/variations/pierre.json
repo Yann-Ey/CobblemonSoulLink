@@ -1,0 +1,13 @@
+{
+  "name": "cobblemonsoullink:pierre",
+  "order": 0,
+  "variations": [
+    {
+      "aspects": [],
+      "layers": [],
+      "model": "cobblemon:steve.geo",
+      "poser": "cobblemon:standard",
+      "texture": "cobblemonsoullink:textures/npcs/pierre.png"
+    }
+  ]
+}

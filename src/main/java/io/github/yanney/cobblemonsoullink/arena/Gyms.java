@@ -19,8 +19,11 @@ import java.util.List;
  * Un fichier config/cobblemonsoullink/gyms.json les remplace entièrement s'il existe.
  */
 public final class Gyms {
-    /** Un champion : son nom et ses Pokémon, au format de Cobblemon (« onix level=14 held_item=… »). */
-    public record Champion(String name, List<String> team) {
+    /**
+     * Un champion : son nom, son apparence (facultative, fiche de bedrock/npcs/variations) et ses Pokémon,
+     * au format de Cobblemon (« onix level=14 held_item=… »).
+     */
+    public record Champion(String name, String skin, List<String> team) {
         public List<Pokemon> createTeam() {
             List<Pokemon> out = new ArrayList<>();
             for (String line : team) out.add(PokemonProperties.Companion.parse(line).create());

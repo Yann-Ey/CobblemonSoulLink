@@ -17,6 +17,15 @@ for root, _, files in os.walk("src"):
             except Exception as e:
                 errors.append(f"JSON invalide : {os.path.join(root, f)} ({e})")
 
+# Chaque apparence de champion citée dans gyms.json a sa fiche et sa texture.
+assets = "src/main/resources/assets/cobblemonsoullink"
+for gym in json.load(open("src/main/resources/data/cobblemonsoullink/gyms.json", encoding="utf-8")):
+    for champion in gym["champions"]:
+        skin = champion["skin"].split(":")[1]
+        for path in (f"{assets}/bedrock/npcs/variations/{skin}.json", f"{assets}/textures/npcs/{skin}.png"):
+            if not os.path.isfile(path):
+                errors.append(f"Apparence manquante pour {champion['name']} : {path}")
+
 # Fichiers interdits ou trop gros (maps non redistribuables, archives).
 tracked = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split()
 for path in tracked:
