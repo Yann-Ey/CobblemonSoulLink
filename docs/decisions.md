@@ -10,3 +10,4 @@
 - Niveaux maximum des arènes : 16, 26, 32, 38, 44, 50, 56, 62.
 - Pas de dépendance à rctapi : Cobblemon suffit pour le combat à deux contre deux champions.
 - Une déconnexion arrête l'arène ; elle peut être relancée, les K.O. déjà subis restent définitifs.
+- La touche de combat de Cobblemon (R) est libérée toute seule au lancement : les raccourcis d'autres mods (Iris, JEI…) restés par défaut dessus sont retirés.
