@@ -10,6 +10,7 @@ import com.cobblemon.mod.common.battles.ShowdownActionRequest;
 import com.cobblemon.mod.common.battles.ai.RandomBattleAI;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.mojang.authlib.GameProfile;
+import io.github.yanney.cobblemonsoullink.CobblemonSoulLink;
 import io.github.yanney.cobblemonsoullink.arena.ArenaBattle;
 import io.github.yanney.cobblemonsoullink.arena.FinalDuel;
 import io.github.yanney.cobblemonsoullink.arena.Gyms;
@@ -35,8 +36,11 @@ import java.util.UUID;
 
 /** Tests en jeu avec deux joueurs simulés, sur un vrai serveur et de vrais combats Cobblemon. */
 public class SoulLinkGameTest implements FabricGameTest {
-    private static final int BATTLE_TICKS = 100000;
-    private static final int STALL_TICKS = 4000;
+    /** Très large : les tests tournent aussi vite que possible, et Showdown répond dans son propre fil. */
+    private static final int BATTLE_TICKS = 5_000_000;
+    /** Un combat sans aucune nouvelle pendant ce temps réel est bloqué (compter en ticks dépendrait de la machine). */
+    private static final long STALL_NANOS = 120_000_000_000L;
+    private static final int TEST_DISTANCE = 5;
     private static final String[] TEAM_A = {"charizard", "blastoise", "venusaur", "pidgeot", "gyarados", "machamp"};
     private static final String[] TEAM_B = {"gengar", "alakazam", "arcanine", "snorlax", "lapras", "nidoking"};
 
@@ -108,7 +112,7 @@ public class SoulLinkGameTest implements FabricGameTest {
                 && BattleRegistry.getBattleByParticipatingPlayer(b) == battle, "les deux joueurs doivent être dans le même combat");
         boolean[] sawCondemned = {false};
         long[] endedAt = {-1};
-        int[] progress = {0, 0}; // lignes du journal de combat, ticks sans nouvelle ligne
+        StallWatch watch = new StallWatch(battle);
         helper.onEachTick(() -> {
             if (endedAt[0] < 0) {
                 for (ServerPlayer p : new ServerPlayer[]{a, b}) {
@@ -116,10 +120,7 @@ public class SoulLinkGameTest implements FabricGameTest {
                     playRandomly(p);
                 }
                 if (ArenaBattle.battleId() != null) {
-                    int lines = battle.getBattleLog().size();
-                    progress[1] = lines == progress[0] ? progress[1] + 1 : 0;
-                    progress[0] = lines;
-                    if (progress[1] > STALL_TICKS) helper.fail("combat bloqué : " + describe(battle));
+                    watch.check(helper);
                     // Pendant le combat, un condamné reste dans l'équipe : il finit le combat.
                     for (UUID id : book.condemned()) {
                         sawCondemned[0] = true;
@@ -167,8 +168,10 @@ public class SoulLinkGameTest implements FabricGameTest {
             helper.assertTrue(actor.getActivePokemon().size() == 2, "deux Pokémon actifs par joueur attendus");
             actor.getPokemonList().forEach(p -> helper.assertTrue(p.getEffectedPokemon().getLevel() == 50, "tous doivent être au niveau 50"));
         }
+        StallWatch watch = new StallWatch(battle);
         helper.onEachTick(() -> {
             if (FinalDuel.battleId() != null) {
+                watch.check(helper);
                 for (ServerPlayer p : new ServerPlayer[]{a, b}) {
                     p.serverLevel().getChunkSource().move(p);
                     playRandomly(p);
@@ -204,6 +207,29 @@ public class SoulLinkGameTest implements FabricGameTest {
             server.getPlayerList().remove(a);
             helper.succeed();
         });
+    }
+
+    /** Fait échouer le test, avec l'état du combat dans le journal, quand le combat n'avance plus. */
+    private static final class StallWatch {
+        private final PokemonBattle battle;
+        private int lines = -1;
+        private long since;
+
+        StallWatch(PokemonBattle battle) {
+            this.battle = battle;
+        }
+
+        void check(GameTestHelper helper) {
+            int now = battle.getBattleLog().size();
+            if (now != lines) {
+                lines = now;
+                since = System.nanoTime();
+            } else if (System.nanoTime() - since > STALL_NANOS) {
+                String state = "combat bloqué : " + describe(battle);
+                CobblemonSoulLink.LOGGER.error(state);
+                helper.fail(state);
+            }
+        }
     }
 
     /** État du combat, pour comprendre un blocage. */
@@ -262,6 +288,10 @@ public class SoulLinkGameTest implements FabricGameTest {
 
     private static ServerPlayer join(GameTestHelper helper, String name, int index) {
         MinecraftServer server = helper.getLevel().getServer();
+        // Le serveur de test démarre avec une distance nulle : seules les entités du chunk du joueur vivraient,
+        // et un Pokémon envoyé dans le chunk voisin bloquerait le combat (impossible en vrai jeu).
+        server.getPlayerList().setViewDistance(TEST_DISTANCE);
+        server.getPlayerList().setSimulationDistance(TEST_DISTANCE);
         GameProfile profile = new GameProfile(UUID.randomUUID(), name);
         ServerPlayer player = new ServerPlayer(server, helper.getLevel(), profile, ClientInformation.createDefault());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
