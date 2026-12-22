@@ -10,6 +10,7 @@ import com.cobblemon.mod.common.api.events.pokemon.PokemonFaintedEvent;
 import com.cobblemon.mod.common.api.storage.PokemonStore;
 import com.cobblemon.mod.common.battles.BattleRegistry;
 import com.cobblemon.mod.common.pokemon.Pokemon;
+import com.cobblemon.mod.common.pokemon.properties.BattleCloneProperty;
 import io.github.yanney.cobblemonsoullink.arena.Gyms;
 import io.github.yanney.cobblemonsoullink.config.SoulLinkConfig;
 import net.minecraft.ChatFormatting;
@@ -77,6 +78,8 @@ public final class LinkEvents {
     }
 
     private static void onFainted(PokemonFaintedEvent event) {
+        // Entre joueurs, le combat se joue sur des copies : leur K.O. ne tue personne.
+        if (BattleCloneProperty.INSTANCE.isBattleClone().matches(event.getPokemon())) return;
         MinecraftServer server = Cobblemon.INSTANCE.getImplementation().server();
         if (server == null) return;
         faint(server, event.getPokemon().getUuid());

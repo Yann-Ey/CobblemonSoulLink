@@ -26,5 +26,11 @@
   "biome.cobblemonsoullink.place_3": "Place 3",
   "biome.cobblemonsoullink.place_4": "Place 4",
   "biome.cobblemonsoullink.place_5": "Place 5",
-  "biome.cobblemonsoullink.place_6": "Place 6"
+  "biome.cobblemonsoullink.place_6": "Place 6",
+  "soullink.duel_too_early": "Le duel final s'ouvre après la dernière arène (%s badges sur %s).",
+  "soullink.duel_title": "Duel final",
+  "soullink.duel_versus": "%s contre %s",
+  "soullink.duel_won_title": "Vainqueur",
+  "soullink.duel_won": "%s remporte le duel final !",
+  "soullink.badges_set": "Badges : %s"
 }

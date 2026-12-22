@@ -11,6 +11,7 @@ import com.cobblemon.mod.common.battles.ai.RandomBattleAI;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.mojang.authlib.GameProfile;
 import io.github.yanney.cobblemonsoullink.arena.ArenaBattle;
+import io.github.yanney.cobblemonsoullink.arena.FinalDuel;
 import io.github.yanney.cobblemonsoullink.arena.Gyms;
 import io.github.yanney.cobblemonsoullink.link.LinkBook;
 import io.github.yanney.cobblemonsoullink.link.LinkEvents;
@@ -141,6 +142,41 @@ public class SoulLinkGameTest implements FabricGameTest {
             helper.assertTrue(book.condemned().isEmpty(), "il reste des condamnés");
             helper.assertTrue(book.badges() == (expectWin ? gym + 1 : gym), "badges : " + book.badges());
             if (!expectWin) helper.assertTrue(sawCondemned[0] && dead == 6, "toutes les paires doivent être perdues, trouvé " + dead);
+            leave(a, b);
+            helper.succeed();
+        });
+    }
+
+    /** Le duel final se joue en duo, au niveau 50, et personne n'y meurt pour de vrai. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "duel", timeoutTicks = BATTLE_TICKS)
+    public void finalDuelKillsNobody(GameTestHelper helper) {
+        ServerPlayer a = join(helper, "Alice", 0), b = join(helper, "Bob", 1);
+        MinecraftServer server = helper.getLevel().getServer();
+        begin(a, b);
+        for (int i = 0; i < 3; i++) {
+            give(a, TEAM_A[i], 62);
+            give(b, TEAM_B[i], 30);
+        }
+        link(a, b);
+        LinkBook book = LinkState.of(server).book();
+        helper.assertTrue(FinalDuel.start(server) != null, "le duel doit attendre la dernière arène");
+        book.setBadges(Gyms.count());
+        helper.assertTrue(FinalDuel.start(server) == null, "le duel doit démarrer");
+        PokemonBattle battle = BattleRegistry.getBattle(FinalDuel.battleId());
+        for (BattleActor actor : battle.getActors()) {
+            helper.assertTrue(actor.getActivePokemon().size() == 2, "deux Pokémon actifs par joueur attendus");
+            actor.getPokemonList().forEach(p -> helper.assertTrue(p.getEffectedPokemon().getLevel() == 50, "tous doivent être au niveau 50"));
+        }
+        helper.onEachTick(() -> {
+            if (FinalDuel.battleId() != null) {
+                for (ServerPlayer p : new ServerPlayer[]{a, b}) {
+                    p.serverLevel().getChunkSource().move(p);
+                    playRandomly(p);
+                }
+                return;
+            }
+            helper.assertTrue(book.pairs().stream().noneMatch(LinkBook.Pair::dead), "le duel ne doit tuer personne");
+            for (int i = 0; i < 3; i++) helper.assertTrue(party(a).get(i).getLevel() == 62 && party(b).get(i).getLevel() == 30, "les vrais niveaux doivent rester");
             leave(a, b);
             helper.succeed();
         });

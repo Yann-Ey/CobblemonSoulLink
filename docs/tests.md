@@ -1,6 +1,6 @@
 # Tests
 
-Automatiques (`./gradlew test runGametest`) : registre des paires, équipes des 16 champions, évolution et échange, arène 1 gagnée, arène 8 perdue avec toutes les paires, déconnexion en plein combat.
+Automatiques (`./gradlew test runGametest`) : registre des paires, équipes des 16 champions, évolution et échange, arène 1 gagnée, arène 8 perdue avec toutes les paires, déconnexion en plein combat, duel final sans aucune mort.
 
 ## À voir en vrai jeu
 - [ ] Deux vrais joueurs dans une arène : caméra, interface de combat, place des champions

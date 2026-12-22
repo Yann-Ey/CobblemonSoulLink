@@ -12,8 +12,10 @@ Conception : https://claude.ai/artifact/WV48pZLugJaUGH5CamZoiC
 ## Commandes
 - `/soullink start <joueur1> <joueur2>` : nouvelle aventure (efface la précédente)
 - `/soullink arene <1 à 8>` : lance l'arène devant le premier joueur
+- `/soullink duel` : duel final au niveau 50, après la 8e arène
 - `/soullink paires` : liste des paires
 - `/soullink debug lier` : lie les deux équipes place par place
+- `/soullink debug badges <0 à 8>` : fixe le nombre de badges
 - `/soullink debug ko <1 à 6>` : met K.O. un Pokémon de son équipe
 
 ## Construire
