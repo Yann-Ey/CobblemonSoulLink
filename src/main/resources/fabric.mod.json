@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Cobblemon Soul Link",
   "description": "Aventure à deux : les Pokémon des deux joueurs sont liés par paires. Si l'un tombe K.O., les deux sont perdus pour toujours. Huit arènes à battre à deux contre deux champions.",
+  "icon": "assets/cobblemonsoullink/icon.png",
   "authors": ["Yann-Ey"],
   "contact": { "sources": "https://github.com/Yann-Ey/CobblemonSoulLink" },
   "license": "All-Rights-Reserved",
