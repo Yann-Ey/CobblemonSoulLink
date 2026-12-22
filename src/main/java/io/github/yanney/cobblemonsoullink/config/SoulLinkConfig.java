@@ -25,25 +25,39 @@ public class SoulLinkConfig {
     public int duelLevel = 50;
     /** Soigne les deux équipes avant chaque arène. */
     public boolean healBeforeArena = true;
+    /** Les arènes et le duel final ont lieu au stade, si son fichier est présent. */
+    public boolean useStadium = true;
+    /** Nom du fichier du stade, sans « .nbt », dans config/cobblemonsoullink/arenas ou config/cobblemongamble/arenas. */
+    public String stadiumFile = "arena";
 
     public static SoulLinkConfig get() {
         return instance;
     }
 
+    private static Path path() {
+        return FabricLoader.getInstance().getConfigDir().resolve("cobblemonsoullink.json");
+    }
+
     public static void load() {
-        Path path = FabricLoader.getInstance().getConfigDir().resolve("cobblemonsoullink.json");
         try {
-            if (Files.exists(path)) {
-                try (Reader reader = Files.newBufferedReader(path)) {
+            if (Files.exists(path())) {
+                try (Reader reader = Files.newBufferedReader(path())) {
                     SoulLinkConfig read = GSON.fromJson(reader, SoulLinkConfig.class);
                     if (read != null) instance = read;
                 }
             }
-            try (Writer writer = Files.newBufferedWriter(path)) {
-                GSON.toJson(instance, writer);
-            }
         } catch (Exception e) {
             CobblemonSoulLink.LOGGER.error("Config illisible, réglages par défaut utilisés", e);
+            return;
+        }
+        save();
+    }
+
+    public static void save() {
+        try (Writer writer = Files.newBufferedWriter(path())) {
+            GSON.toJson(instance, writer);
+        } catch (Exception e) {
+            CobblemonSoulLink.LOGGER.error("Impossible d'enregistrer la config", e);
         }
     }
 }

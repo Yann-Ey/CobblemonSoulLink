@@ -7,6 +7,7 @@ import com.cobblemon.mod.common.api.events.pokeball.ThrownPokeballHitEvent;
 import com.cobblemon.mod.common.api.events.pokemon.ExperienceGainedEvent;
 import com.cobblemon.mod.common.api.events.pokemon.PokemonCapturedEvent;
 import com.cobblemon.mod.common.api.events.pokemon.PokemonFaintedEvent;
+import com.cobblemon.mod.common.api.events.starter.StarterChosenEvent;
 import com.cobblemon.mod.common.api.storage.PokemonStore;
 import com.cobblemon.mod.common.battles.BattleRegistry;
 import com.cobblemon.mod.common.pokemon.Pokemon;
@@ -41,6 +42,8 @@ public final class LinkEvents {
         CobblemonEvents.THROWN_POKEBALL_HIT.subscribe(Priority.NORMAL, (Consumer<ThrownPokeballHitEvent>) LinkEvents::onBallHit);
         CobblemonEvents.POKEMON_CAPTURED.subscribe(Priority.NORMAL, (Consumer<PokemonCapturedEvent>) event ->
                 capture(event.getPlayer(), event.getPokemon(), zone(event.getPlayer().serverLevel(), event.getPokeBallEntity().blockPosition())));
+        CobblemonEvents.STARTER_CHOSEN.subscribe(Priority.LOWEST, (Consumer<StarterChosenEvent>) event ->
+                capture(event.getPlayer(), event.getPokemon(), Adventure.STARTER_ZONE));
         CobblemonEvents.POKEMON_FAINTED.subscribe(Priority.NORMAL, (Consumer<PokemonFaintedEvent>) LinkEvents::onFainted);
         CobblemonEvents.EXPERIENCE_GAINED_EVENT_PRE.subscribe(Priority.LOWEST, (Consumer<ExperienceGainedEvent.Pre>) LinkEvents::onExperience);
     }

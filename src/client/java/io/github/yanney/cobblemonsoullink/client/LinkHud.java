@@ -45,7 +45,7 @@ public final class LinkHud {
         Minecraft client = Minecraft.getInstance();
         if (!visible || state.players().size() != 2 || client.options.hideGui || client.getDebugOverlay().showDebugScreen()) return;
         // En combat, l'interface de Cobblemon occupe ces deux coins.
-        if (CobblemonClient.INSTANCE.getBattle() != null) return;
+        if (CobblemonClient.INSTANCE.getBattle() != null || Scenes.playing()) return;
         badges(g);
         link(g, client);
     }

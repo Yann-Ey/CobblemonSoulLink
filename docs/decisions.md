@@ -5,6 +5,8 @@
 - 22/12/2026 : Cobblemon Duo est intégré au Soul Link.
 
 ## Choix par défaut (réversibles, pas encore commentés par Yann)
+- Le stade a sa propre dimension vide, toujours à midi : rien n'est écrasé dans le monde des joueurs.
+- Les starters forment la première paire.
 - Une capture par joueur et par biome ; une paire = le même biome.
 - L'âme sœur en combat finit son combat, puis disparaît.
 - Niveaux maximum des arènes : 16, 26, 32, 38, 44, 50, 56, 62.

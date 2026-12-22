@@ -6,8 +6,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import io.github.yanney.cobblemonsoullink.arena.ArenaBattle;
-import io.github.yanney.cobblemonsoullink.arena.FinalDuel;
+import io.github.yanney.cobblemonsoullink.GameSetup;
+import io.github.yanney.cobblemonsoullink.arena.Matches;
+import io.github.yanney.cobblemonsoullink.arena.Stadium;
+import io.github.yanney.cobblemonsoullink.link.Adventure;
 import io.github.yanney.cobblemonsoullink.link.LinkBook;
 import io.github.yanney.cobblemonsoullink.link.LinkEvents;
 import io.github.yanney.cobblemonsoullink.link.LinkState;
@@ -21,12 +23,12 @@ import net.minecraft.server.level.ServerPlayer;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/** /soullink start | paires | arene | duel | debug … */
+/** /soullink (menu) | start | paires | arene | duel | stade | debug … */
 public final class SoulLinkCommands {
     private SoulLinkCommands() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(literal("soullink")
+        dispatcher.register(literal("soullink").executes(SoulLinkCommands::menu)
                 .then(literal("paires").executes(SoulLinkCommands::pairs))
                 .then(literal("start").requires(s -> s.hasPermission(2))
                         .then(argument("joueur1", EntityArgument.player())
@@ -34,6 +36,7 @@ public final class SoulLinkCommands {
                 .then(literal("arene").requires(s -> s.hasPermission(2))
                         .then(argument("numero", IntegerArgumentType.integer(1)).executes(SoulLinkCommands::arena)))
                 .then(literal("duel").requires(s -> s.hasPermission(2)).executes(SoulLinkCommands::duel))
+                .then(literal("stade").requires(s -> s.hasPermission(2)).executes(SoulLinkCommands::stadium))
                 .then(literal("debug").requires(s -> s.hasPermission(2))
                         .then(literal("lier").executes(SoulLinkCommands::linkTeams))
                         .then(literal("badges").then(argument("nombre", IntegerArgumentType.integer(0, 8)).executes(SoulLinkCommands::setBadges)))
@@ -42,12 +45,20 @@ public final class SoulLinkCommands {
 
     private static int start(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer a = EntityArgument.getPlayer(ctx, "joueur1"), b = EntityArgument.getPlayer(ctx, "joueur2");
-        if (a == b) return fail(ctx, Component.translatable("soullink.need_two"));
-        LinkState state = LinkState.of(ctx.getSource().getServer());
-        state.book().start(a.getUUID(), b.getUUID());
-        state.setDirty();
-        ctx.getSource().getServer().getPlayerList().broadcastSystemMessage(Component.translatable("soullink.started",
-                a.getDisplayName(), b.getDisplayName()).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        return result(ctx, Adventure.start(ctx.getSource().getServer(), a, b));
+    }
+
+    private static int menu(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        if (!ctx.getSource().hasPermission(2)) return fail(ctx, Component.translatable("soullink.host_only"));
+        return GameSetup.open(ctx.getSource().getPlayerOrException()) ? 1 : fail(ctx, Component.translatable("soullink.no_client"));
+    }
+
+    /** Recolle le stade, par exemple après avoir changé son fichier. */
+    private static int stadium(CommandContext<CommandSourceStack> ctx) {
+        if (Stadium.missing()) return fail(ctx, Component.translatable("soullink.stadium_missing"));
+        if (Matches.busy()) return fail(ctx, Component.translatable("soullink.arena_busy"));
+        Stadium.rebuild(ctx.getSource().getServer());
+        ctx.getSource().sendSuccess(() -> Component.translatable("soullink.stadium_rebuild"), true);
         return 1;
     }
 
@@ -64,13 +75,11 @@ public final class SoulLinkCommands {
     }
 
     private static int arena(CommandContext<CommandSourceStack> ctx) {
-        Component refusal = ArenaBattle.start(ctx.getSource().getServer(), IntegerArgumentType.getInteger(ctx, "numero") - 1);
-        return refusal == null ? 1 : fail(ctx, refusal);
+        return result(ctx, Matches.arena(ctx.getSource().getServer(), IntegerArgumentType.getInteger(ctx, "numero") - 1));
     }
 
     private static int duel(CommandContext<CommandSourceStack> ctx) {
-        Component refusal = FinalDuel.start(ctx.getSource().getServer());
-        return refusal == null ? 1 : fail(ctx, refusal);
+        return result(ctx, Matches.duel(ctx.getSource().getServer()));
     }
 
     private static int setBadges(CommandContext<CommandSourceStack> ctx) {
@@ -86,14 +95,9 @@ public final class SoulLinkCommands {
         MinecraftServer server = ctx.getSource().getServer();
         LinkBook book = LinkState.of(server).book();
         if (!book.started()) return fail(ctx, Component.translatable("soullink.not_started"));
-        for (int slot = 0; slot < 2; slot++) {
-            ServerPlayer p = server.getPlayerList().getPlayer(book.player(slot));
-            if (p == null) return fail(ctx, Component.translatable("soullink.need_both"));
-            for (int i = 0; i < 6; i++) {
-                Pokemon pokemon = Cobblemon.INSTANCE.getStorage().getParty(p).get(i);
-                if (pokemon != null) LinkEvents.capture(p, pokemon, "cobblemonsoullink:place_" + (i + 1));
-            }
-        }
+        ServerPlayer a = server.getPlayerList().getPlayer(book.player(0)), b = server.getPlayerList().getPlayer(book.player(1));
+        if (a == null || b == null) return fail(ctx, Component.translatable("soullink.need_both"));
+        Adventure.linkTeams(a, b);
         return 1;
     }
 
@@ -103,6 +107,10 @@ public final class SoulLinkCommands {
         if (pokemon == null) return fail(ctx, Component.translatable("soullink.empty_slot"));
         pokemon.setCurrentHealth(0);
         return 1;
+    }
+
+    private static int result(CommandContext<CommandSourceStack> ctx, Component refusal) {
+        return refusal == null ? 1 : fail(ctx, refusal);
     }
 
     private static int fail(CommandContext<CommandSourceStack> ctx, Component text) {
