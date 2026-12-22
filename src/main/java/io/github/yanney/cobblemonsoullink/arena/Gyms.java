@@ -37,6 +37,7 @@ public final class Gyms {
 
     private Gyms() {}
 
+    public static List<String> types() { return gyms.stream().map(Gym::type).toList(); }
     public static int count() { return gyms.size(); }
     public static Gym get(int index) { return gyms.get(index); }
 

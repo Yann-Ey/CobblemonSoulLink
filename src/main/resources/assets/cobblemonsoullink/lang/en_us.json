@@ -32,5 +32,7 @@
   "soullink.duel_versus": "%s contre %s",
   "soullink.duel_won_title": "Vainqueur",
   "soullink.duel_won": "%s remporte le duel final !",
-  "soullink.badges_set": "Badges : %s"
+  "soullink.badges_set": "Badges : %s",
+  "key.categories.cobblemonsoullink": "Cobblemon Soul Link",
+  "key.cobblemonsoullink.hud": "Afficher ou cacher le HUD"
 }

@@ -6,6 +6,7 @@ import io.github.yanney.cobblemonsoullink.arena.Gyms;
 import io.github.yanney.cobblemonsoullink.command.SoulLinkCommands;
 import io.github.yanney.cobblemonsoullink.config.SoulLinkConfig;
 import io.github.yanney.cobblemonsoullink.link.LinkEvents;
+import io.github.yanney.cobblemonsoullink.net.HudPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -28,14 +29,17 @@ public class CobblemonSoulLink implements ModInitializer {
         LinkEvents.register();
         ArenaBattle.register();
         FinalDuel.register();
+        HudPayload.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, env) -> SoulLinkCommands.register(dispatcher));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             LinkEvents.tick(server);
             ArenaBattle.tick(server);
+            HudPayload.tick(server);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             ArenaBattle.reset();
             FinalDuel.reset();
+            HudPayload.reset();
         });
         LOGGER.info("Cobblemon Soul Link chargé");
     }
