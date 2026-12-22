@@ -57,7 +57,7 @@ public final class SoulLinkCommands {
         for (LinkBook.Pair p : book.pairs()) {
             ChatFormatting color = p.dead() ? ChatFormatting.DARK_GRAY : p.complete() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY;
             Component line = Component.translatable("soullink.pair_line", LinkEvents.zoneName(p.zone),
-                    p.name(0).isEmpty() ? "?" : p.name(0), p.name(1).isEmpty() ? "?" : p.name(1), p.dead() ? "†" : "").withStyle(color);
+                    LinkEvents.name(p, 0), LinkEvents.name(p, 1), p.dead() ? "†" : "").withStyle(color);
             ctx.getSource().sendSuccess(() -> line, false);
         }
         return book.pairs().size();

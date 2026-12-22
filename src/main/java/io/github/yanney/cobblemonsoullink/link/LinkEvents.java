@@ -16,8 +16,10 @@ import io.github.yanney.cobblemonsoullink.config.SoulLinkConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -52,6 +54,36 @@ public final class LinkEvents {
         return Component.translatable(ResourceLocation.parse(zone).toLanguageKey("biome"));
     }
 
+    /** Surnom, ou clé de traduction de l'espèce : chaque joueur lit le nom dans la langue de son jeu. */
+    private static String nameKey(Pokemon pokemon) {
+        Component name = pokemon.getDisplayName(false);
+        return name.getContents() instanceof TranslatableContents t ? t.getKey() : name.getString();
+    }
+
+    /** Nom affichable d'un membre de la paire. */
+    public static Component name(LinkBook.Pair pair, int slot) {
+        String name = pair.name(slot);
+        return name.isEmpty() ? Component.literal("?") : Component.translatableWithFallback(name, name);
+    }
+
+    /** Un Pokémon a pu évoluer ou changer de surnom depuis sa capture. */
+    private static void refreshNames(MinecraftServer server, LinkBook book, LinkBook.Pair pair) {
+        for (int member = 0; member < 2; member++) {
+            UUID id = pair.pokemon(member);
+            if (id == null) continue;
+            for (int slot = 0; slot < 2; slot++) {
+                ServerPlayer p = server.getPlayerList().getPlayer(book.player(slot));
+                Pokemon pokemon = p == null ? null : find(p, id);
+                if (pokemon != null) book.rename(id, nameKey(pokemon));
+            }
+        }
+    }
+
+    private static Pokemon find(ServerPlayer player, UUID id) {
+        Pokemon inParty = Cobblemon.INSTANCE.getStorage().getParty(player).get(id);
+        return inParty != null ? inParty : Cobblemon.INSTANCE.getStorage().getPC(player).get(id);
+    }
+
     private static void onBallHit(ThrownPokeballHitEvent event) {
         if (!SoulLinkConfig.get().oneCatchPerBiome) return;
         if (!(event.getPokeBall().getOwner() instanceof ServerPlayer player)) return;
@@ -69,12 +101,12 @@ public final class LinkEvents {
         LinkBook book = state.book();
         int slot = book.started() ? book.slotOf(player.getUUID()) : -1;
         if (slot < 0 || book.pairOf(pokemon.getUuid()) != null) return;
-        LinkBook.Pair pair = book.capture(slot, pokemon.getUuid(), pokemon.getDisplayName(false).getString(), zone);
+        LinkBook.Pair pair = book.capture(slot, pokemon.getUuid(), nameKey(pokemon), zone);
         state.setDirty();
         if (pair.dead()) return;
         broadcast(player.server, pair.complete()
-                ? Component.translatable("soullink.linked", pair.name(0), pair.name(1), zoneName(zone)).withStyle(ChatFormatting.LIGHT_PURPLE)
-                : Component.translatable("soullink.waiting", pair.name(slot), zoneName(zone)).withStyle(ChatFormatting.GRAY));
+                ? Component.translatable("soullink.linked", name(pair, 0), name(pair, 1), zoneName(zone)).withStyle(ChatFormatting.LIGHT_PURPLE)
+                : Component.translatable("soullink.waiting", name(pair, slot), zoneName(zone)).withStyle(ChatFormatting.GRAY));
     }
 
     private static void onFainted(PokemonFaintedEvent event) {
@@ -91,19 +123,23 @@ public final class LinkEvents {
         LinkBook book = state.book();
         LinkBook.Pair pair = book.faint(pokemon);
         if (pair == null) return;
+        refreshNames(server, book, pair);
         state.setDirty();
         int slot = pair.fallen();
         ServerPlayer culprit = server.getPlayerList().getPlayer(book.player(slot));
         Component who = culprit == null ? Component.literal("?") : culprit.getDisplayName();
         Component text = pair.complete()
-                ? Component.translatable("soullink.death", pair.name(slot), who, pair.name(1 - slot)).withStyle(ChatFormatting.DARK_RED)
-                : Component.translatable("soullink.death_alone", pair.name(slot), who).withStyle(ChatFormatting.DARK_RED);
+                ? Component.translatable("soullink.death", name(pair, slot), who, name(pair, 1 - slot)).withStyle(ChatFormatting.DARK_RED)
+                : Component.translatable("soullink.death_alone", name(pair, slot), who).withStyle(ChatFormatting.DARK_RED);
         broadcast(server, text);
         for (int i = 0; i < 2; i++) {
             ServerPlayer p = server.getPlayerList().getPlayer(book.player(i));
             if (p == null) continue;
-            p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(pair.complete()
-                    ? pair.name(0) + " † " + pair.name(1) : pair.name(slot) + " †")));
+            // Court : le titre doit avoir disparu quand le joueur ouvre le menu pour envoyer le Pokémon suivant.
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 10));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(pair.complete()
+                    ? Component.empty().append(name(pair, 0)).append(" † ").append(name(pair, 1))
+                    : Component.empty().append(name(pair, slot)).append(" †")));
             p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("soullink.death_title").withStyle(ChatFormatting.DARK_RED)));
             p.playNotifySound(SoundEvents.CHAIN_BREAK, SoundSource.MASTER, 1f, 0.6f);
             p.playNotifySound(SoundEvents.WITHER_DEATH, SoundSource.MASTER, 0.4f, 1.4f);

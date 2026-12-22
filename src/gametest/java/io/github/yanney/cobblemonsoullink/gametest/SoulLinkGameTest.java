@@ -6,7 +6,10 @@ import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
 import com.cobblemon.mod.common.api.pokemon.PokemonProperties;
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
 import com.cobblemon.mod.common.battles.BattleRegistry;
+import com.cobblemon.mod.common.battles.DefaultActionResponse;
+import com.cobblemon.mod.common.battles.PassActionResponse;
 import com.cobblemon.mod.common.battles.ShowdownActionRequest;
+import com.cobblemon.mod.common.battles.ShowdownActionResponse;
 import com.cobblemon.mod.common.battles.ai.RandomBattleAI;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.mojang.authlib.GameProfile;
@@ -283,7 +286,11 @@ public class SoulLinkGameTest implements FabricGameTest {
         if (request == null || request.getWait()) return;
         RandomBattleAI ai = new RandomBattleAI();
         actor.setActionResponses(request.iterate(actor.getActivePokemon(),
-                (active, moves, force) -> ai.choose(active, battle, actor.getSide(), moves, force)));
+                (active, moves, force) -> {
+                    // L'IA au hasard répond « default » pour une place vide, ce que Showdown refuse. L'interface d'un vrai joueur envoie « pass ».
+                    ShowdownActionResponse answer = ai.choose(active, battle, actor.getSide(), moves, force);
+                    return answer instanceof DefaultActionResponse ? PassActionResponse.INSTANCE : answer;
+                }));
     }
 
     private static ServerPlayer join(GameTestHelper helper, String name, int index) {
