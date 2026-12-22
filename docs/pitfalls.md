@@ -8,3 +8,6 @@
 - **Angle d'un PNJ :** `moveTo` ne tourne ni le corps ni la tête. Il faut aussi `setYBodyRot` et `setYHeadRot`, sinon il tourne le dos aux joueurs.
 - **Noms des Pokémon :** `getString()` côté serveur donne le nom anglais. On garde la clé de traduction, et chaque joueur lit le nom dans sa langue.
 - **`RandomBattleAI` pour un joueur simulé** : effacer `willBeSwitchedIn` avant chaque choix, Cobblemon ne le fait que pour ses PNJ. Sinon un Pokémon rappelé de force ne peut plus revenir et le test se bloque une fois sur quelques-unes (vu sur `main` le 22/12). Sans effet pour de vrais joueurs.
+- **Dimension ajoutée = monde « expérimental ».** Minecraft affiche alors un avertissement à chaque ouverture en solo. `WorldDimensionsMixin` déclare stable la dimension du stade, et elle seule. Il faut toucher deux endroits : `checkStability` et le compte des dimensions dans `bake`.
+- **Le serveur de test ne charge pas la dimension du mod** : `Stadium.level` se rabat sur le ciel du monde normal.
+- `-Pduo` avec un jar compilé par un Loom plus récent que celui de ce dépôt : Loom refuse de le lire (« built with a newer version of Loom »). Pour un essai local, changer `Fabric-Loom-Version` dans le manifeste d'une copie du jar.

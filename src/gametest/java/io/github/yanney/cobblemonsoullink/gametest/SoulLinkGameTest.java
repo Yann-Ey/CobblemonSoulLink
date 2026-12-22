@@ -19,6 +19,9 @@ import io.github.yanney.cobblemonsoullink.CobblemonSoulLink;
 import io.github.yanney.cobblemonsoullink.arena.ArenaBattle;
 import io.github.yanney.cobblemonsoullink.arena.FinalDuel;
 import io.github.yanney.cobblemonsoullink.arena.Gyms;
+import io.github.yanney.cobblemonsoullink.arena.Matches;
+import io.github.yanney.cobblemonsoullink.arena.Stadium;
+import io.github.yanney.cobblemonsoullink.link.Adventure;
 import io.github.yanney.cobblemonsoullink.link.LinkBook;
 import io.github.yanney.cobblemonsoullink.link.LinkEvents;
 import io.github.yanney.cobblemonsoullink.link.LinkState;
@@ -27,6 +30,11 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -38,6 +46,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.phys.Vec3;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 
 /** Tests en jeu avec deux joueurs simulés, sur un vrai serveur et de vrais combats Cobblemon. */
@@ -223,6 +235,91 @@ public class SoulLinkGameTest implements FabricGameTest {
         });
     }
 
+    /** Au stade : les joueurs y sont emmenés pour l'arène puis pour le duel, et ramenés à leur place après chaque combat. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "stade", timeoutTicks = 3000)
+    public void fightsTakePlaceInTheStadium(GameTestHelper helper) throws IOException {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("cobblemonsoullink/arenas/arena.nbt");
+        Files.createDirectories(file.getParent());
+        NbtIo.writeCompressed(flatStadium(), file);
+        ServerPlayer a = join(helper, "Alice", 0), b = join(helper, "Bob", 1);
+        MinecraftServer server = helper.getLevel().getServer();
+        for (int i = 0; i < 2; i++) {
+            give(a, TEAM_A[i], 30);
+            give(b, TEAM_B[i], 30);
+        }
+        Vec3 home = a.position();
+        Matches.reset();
+        helper.assertTrue(Adventure.start(server, a, a) != null, "il faut deux joueurs différents");
+        helper.assertTrue(Adventure.start(server, a, b) == null, "l'aventure doit commencer");
+        LinkBook book = LinkState.of(server).book();
+        helper.assertTrue(book.pairs().size() == 2 && book.pairs().stream().allMatch(LinkBook.Pair::complete), "les équipes de départ doivent être liées");
+        helper.assertTrue(Matches.duel(server) != null, "le duel doit attendre la dernière arène");
+        helper.assertTrue(Matches.next(server) == null, "l'arène 1 doit être prévue");
+        helper.assertTrue(Matches.next(server) != null, "un seul combat à la fois");
+        int[] step = {0};
+        helper.onEachTick(() -> {
+            for (ServerPlayer p : new ServerPlayer[]{a, b}) p.serverLevel().getChunkSource().move(p);
+            boolean arena = step[0] == 0;
+            UUID id = arena ? ArenaBattle.battleId() : FinalDuel.battleId();
+            if (step[0] % 2 == 0) {
+                if (id == null) return;
+                double gap = a.distanceTo(b);
+                helper.assertTrue(inStadium(a) && inStadium(b), "les joueurs doivent être au stade");
+                helper.assertTrue(a.serverLevel().getBlockState(a.blockPosition().below()).is(Blocks.STONE), "Alice doit être posée sur le terrain");
+                helper.assertTrue(Math.abs(gap - (arena ? 3 : 8)) < 0.1, "écart entre les joueurs : " + gap);
+                BattleRegistry.getBattle(id).stop();
+                step[0]++;
+                return;
+            }
+            if (inStadium(a) || inStadium(b)) return;
+            helper.assertTrue(a.position().distanceTo(home) < 1, "Alice doit revenir à sa place");
+            if (step[0] == 1) {
+                book.setBadges(Gyms.count());
+                helper.assertTrue(Matches.next(server) == null, "le duel doit être prévu");
+                step[0]++;
+                return;
+            }
+            LinkState.of(server).setStadium(null);
+            try {
+                Files.delete(file);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            leave(a, b);
+            helper.succeed();
+        });
+    }
+
+    private static boolean inStadium(ServerPlayer p) {
+        Vec3 center = LinkState.of(p.server).stadium();
+        return p.level() == Stadium.level(p.server) && center != null && p.position().distanceTo(center) < 12;
+    }
+
+    /** Un sol de pierre de 21 blocs de côté, au format des structures de Minecraft. */
+    private static CompoundTag flatStadium() {
+        CompoundTag stone = new CompoundTag();
+        stone.putString("Name", "minecraft:stone");
+        ListTag palette = new ListTag(), blocks = new ListTag();
+        palette.add(stone);
+        for (int i = 0; i < 21 * 21; i++) {
+            CompoundTag block = new CompoundTag();
+            block.put("pos", ints(i % 21, 0, i / 21));
+            block.putInt("state", 0);
+            blocks.add(block);
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.put("size", ints(21, 8, 21));
+        tag.put("palette", palette);
+        tag.put("blocks", blocks);
+        return tag;
+    }
+
+    private static ListTag ints(int... values) {
+        ListTag list = new ListTag();
+        for (int v : values) list.add(IntTag.valueOf(v));
+        return list;
+    }
+
     /** Fait échouer le test, avec l'état du combat dans le journal, quand le combat n'avance plus. */
     private static final class StallWatch {
         private final PokemonBattle battle;
@@ -261,7 +358,7 @@ public class SoulLinkGameTest implements FabricGameTest {
     }
 
     private static void begin(ServerPlayer a, ServerPlayer b) {
-        ArenaBattle.reset();
+        Matches.reset();
         LinkState.of(a.server).book().start(a.getUUID(), b.getUUID());
     }
 

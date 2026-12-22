@@ -18,6 +18,7 @@ import com.cobblemon.mod.common.battles.actor.PlayerBattleActor;
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon;
 import com.cobblemon.mod.common.entity.npc.NPCEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
+import io.github.yanney.cobblemonsoullink.Show;
 import io.github.yanney.cobblemonsoullink.config.SoulLinkConfig;
 import io.github.yanney.cobblemonsoullink.link.LinkBook;
 import io.github.yanney.cobblemonsoullink.link.LinkState;
@@ -59,8 +60,8 @@ public final class ArenaBattle {
 
     public static UUID battleId() { return battleId; }
 
-    /** Lance l'arène ; renvoie null si le combat a démarré, sinon la raison du refus. */
-    public static Component start(MinecraftServer server, int index) {
+    /** Raison qui empêche de lancer cette arène, ou null. */
+    static Component check(MinecraftServer server, int index) {
         LinkBook book = LinkState.of(server).book();
         if (!book.started()) return Component.translatable("soullink.not_started");
         if (battleId != null) return Component.translatable("soullink.arena_busy");
@@ -71,20 +72,33 @@ public final class ArenaBattle {
         List<ServerPlayer> players = List.of(first, second);
         for (ServerPlayer p : players) {
             if (BattleRegistry.getBattleByParticipatingPlayer(p) != null) return Component.translatable("soullink.in_battle", p.getDisplayName());
-            if (SoulLinkConfig.get().healBeforeArena) Cobblemon.INSTANCE.getStorage().getParty(p).heal();
-            if (!canFight(p)) return Component.translatable("soullink.no_team", p.getDisplayName());
+            boolean ready = SoulLinkConfig.get().healBeforeArena ? Cobblemon.INSTANCE.getStorage().getParty(p).occupied() > 0 : canFight(p);
+            if (!ready) return Component.translatable("soullink.no_team", p.getDisplayName());
         }
+        return null;
+    }
 
+    /** Lance l'arène devant les joueurs ; renvoie null si le combat a démarré, sinon la raison du refus. */
+    public static Component start(MinecraftServer server, int index) {
+        Component refusal = check(server, index);
+        if (refusal != null) return refusal;
+        LinkBook book = LinkState.of(server).book();
+        ServerPlayer first = server.getPlayerList().getPlayer(book.player(0)), second = server.getPlayerList().getPlayer(book.player(1));
+        List<ServerPlayer> players = List.of(first, second);
+        if (SoulLinkConfig.get().healBeforeArena) for (ServerPlayer p : players) Cobblemon.INSTANCE.getStorage().getParty(p).heal();
         Gyms.Gym data = Gyms.get(index);
         Vec3 forward = Vec3.directionFromRotation(0, first.getYRot());
         Vec3 side = new Vec3(-forward.z, 0, forward.x);
+        // Côte à côte, les joueurs ont les champions bien en face d'eux.
+        boolean together = first.level() == second.level() && first.distanceTo(second) < DISTANCE;
+        Vec3 middle = together ? first.position().add(second.position()).scale(0.5) : first.position();
         BattleActor[] us = new BattleActor[2];
         ChampionActor[] actors = new ChampionActor[2];
         for (int i = 0; i < 2; i++) {
             ServerPlayer p = players.get(i);
             us[i] = new PlayerBattleActor(p.getUUID(), Cobblemon.INSTANCE.getStorage().getParty(p).toBattleTeam(false, false, null));
             // Le camp d'en face est vu en miroir : chaque champion se place derrière son propre Pokémon.
-            NPCEntity npc = spawn(first, data.champions().get(i), first.position().add(forward.scale(DISTANCE)).add(side.scale((1 - i) * 3)));
+            NPCEntity npc = spawn(first, data.champions().get(i), middle.add(forward.scale(DISTANCE)).add(side.scale(1.5 - 3 * i)));
             champions.add(npc);
             List<BattlePokemon> team = npc.getParty().toBattleTeam(true, true, null);
             int skill = SoulLinkConfig.get().championSkill;
@@ -109,7 +123,7 @@ public final class ArenaBattle {
     }
 
     /** Hauteur du sol près de ce point, pour ne pas enterrer un champion ni le laisser flotter sur un terrain en pente. */
-    private static double groundY(ServerLevel level, Vec3 at) {
+    static double groundY(ServerLevel level, Vec3 at) {
         BlockPos base = BlockPos.containing(at);
         // Du plus proche au plus loin : dans un bâtiment, le sol doit passer avant le toit.
         for (int distance = 0; distance <= GROUND_SEARCH; distance++) {
@@ -156,6 +170,7 @@ public final class ArenaBattle {
             return;
         }
         reset();
+        Matches.finished();
         broadcast(server, Component.translatable("soullink.arena_interrupted").withStyle(ChatFormatting.YELLOW));
     }
 
@@ -165,8 +180,10 @@ public final class ArenaBattle {
         boolean won = event.getWinners().stream().anyMatch(a -> a instanceof PlayerBattleActor);
         int index = gym;
         reset();
+        Matches.finished();
         if (server == null) return;
         if (!won) {
+            Show.sign(server, Component.translatable("soullink.arena_lost_title").withStyle(ChatFormatting.RED), Component.translatable("soullink.arena_lost"));
             broadcast(server, Component.translatable("soullink.arena_lost").withStyle(ChatFormatting.DARK_RED));
             return;
         }
@@ -175,6 +192,8 @@ public final class ArenaBattle {
             state.book().setBadges(index + 1);
             state.setDirty();
         }
+        Show.sign(server, Component.translatable("soullink.arena_won_title", index + 1),
+                Component.translatable("soullink.badges_count", state.book().badges(), Gyms.count()));
         broadcast(server, Component.translatable("soullink.arena_won", index + 1, state.book().badges(), Gyms.count()).withStyle(ChatFormatting.GREEN));
     }
 
