@@ -17,6 +17,7 @@ public class SoulLinkClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BattleKey.register();
+        BrollMarks.register();
         KeyMapping toggle = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.cobblemonsoullink.hud", InputConstants.KEY_H, "key.categories.cobblemonsoullink"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -24,7 +25,10 @@ public class SoulLinkClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(HudPayload.TYPE, (payload, context) -> LinkHud.update(payload));
         ClientPlayNetworking.registerGlobalReceiver(OpenSetupPayload.TYPE, (payload, context) -> context.client().setScreen(new SetupScreen(payload)));
-        ClientPlayNetworking.registerGlobalReceiver(ScenePayload.TYPE, (payload, context) -> Scenes.play(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ScenePayload.TYPE, (payload, context) -> {
+            Scenes.play(payload);
+            BrollMarks.scene(payload);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             LinkHud.update(HudPayload.EMPTY);
             Scenes.clear();
