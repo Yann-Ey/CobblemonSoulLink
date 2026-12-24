@@ -13,3 +13,4 @@
 - Pas de dépendance à rctapi : Cobblemon suffit pour le combat à deux contre deux champions.
 - Une déconnexion arrête l'arène ; elle peut être relancée, les K.O. déjà subis restent définitifs.
 - La touche de combat de Cobblemon (R) est libérée toute seule au lancement : les raccourcis d'autres mods (Iris, JEI…) restés par défaut dessus sont retirés.
+- Les grands moments de la partie sont annoncés au mod B-roll s'il est installé (`BrollMarks`, côté client), pour les repères et les plans extérieurs ; ni paquet réseau ni dépendance en plus.
