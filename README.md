@@ -43,3 +43,7 @@ La touche H cache ou montre cet affichage (modifiable dans les contrôles). Il s
 
 ## Construire
 `./gradlew build` puis `./gradlew runGametest` (combats entiers avec deux joueurs simulés).
+
+## Logo
+
+Deux joueurs enchaînés l'un à l'autre, photographiés dans le jeu avec le Studio photo de [BrollStudio](https://github.com/Yann-Ey/BrollStudio). La chaîne a été faite pour ce mod.
