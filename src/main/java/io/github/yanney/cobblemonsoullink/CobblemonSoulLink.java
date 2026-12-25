@@ -60,6 +60,7 @@ public class CobblemonSoulLink implements ModInitializer {
             Stadium.stop();
             HudPayload.reset();
         });
+        PlayerSaves.register();
         LOGGER.info("Cobblemon Soul Link chargé");
     }
 }

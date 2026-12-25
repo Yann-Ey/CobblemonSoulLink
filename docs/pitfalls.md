@@ -11,3 +11,10 @@
 - **Dimension ajoutée = monde « expérimental ».** Minecraft affiche alors un avertissement à chaque ouverture en solo. `WorldDimensionsMixin` déclare stable la dimension du stade, et elle seule. Il faut toucher deux endroits : `checkStability` et le compte des dimensions dans `bake`.
 - **Le serveur de test ne charge pas la dimension du mod** : `Stadium.level` se rabat sur le ciel du monde normal.
 - `-Pduo` avec un jar compilé par un Loom plus récent que celui de ce dépôt : Loom refuse de le lire (« built with a newer version of Loom »). Pour un essai local, changer `Fabric-Loom-Version` dans le manifeste d'une copie du jar.
+
+## Enregistrement toutes les 30 s (2026-12-25)
+- Minecraft n'enregistre joueurs et progression que toutes les 5 min, mais les blocs et coffres en continu. `PlayerSaves` enregistre donc joueurs et données du monde (`SavedData`) toutes les 30 s, comme Cobblemon ses équipes.
+- Ne pas appeler `saveEverything` à la place : il réécrit aussi les entités et les chunks, d'où des à-coups.
+- En solo, l'inventaire de l'hôte est relu dans `level.dat`, pas dans `playerdata` : `PlayerList.saveAll()` seul ne suffit pas.
+- Restent à 5 min : les objets posés au sol et les autres entités. Mettre le jeu en pause en solo enregistre tout.
+- Duo est dans le même profil et enregistre déjà : ce mod ne le fait que si Duo est absent.
