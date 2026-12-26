@@ -11,3 +11,11 @@
 - **Dimension ajoutée = monde « expérimental ».** Minecraft affiche alors un avertissement à chaque ouverture en solo. `WorldDimensionsMixin` déclare stable la dimension du stade, et elle seule. Il faut toucher deux endroits : `checkStability` et le compte des dimensions dans `bake`.
 - **Le serveur de test ne charge pas la dimension du mod** : `Stadium.level` se rabat sur le ciel du monde normal.
 - `-Pduo` avec un jar compilé par un Loom plus récent que celui de ce dépôt : Loom refuse de le lire (« built with a newer version of Loom »). Pour un essai local, changer `Fabric-Loom-Version` dans le manifeste d'une copie du jar.
+
+## Enregistrement toutes les 30 s (2026-12-25)
+- Minecraft n'enregistre les joueurs que toutes les 5 min, mais les blocs et coffres en continu. `PlayerSaves` enregistre donc les joueurs et la progression toutes les 30 s, comme Cobblemon ses équipes.
+- Les fichiers sont écrits hors du fil du jeu : sur le PC de Yann, `PlayerList.saveAll()` y prenait 41 ms en général, une fois 1,1 s. Attendre la fin de l'écriture (`writing.join()`) avant que Minecraft n'écrive les mêmes.
+- Ne pas appeler `saveEverything` à la place : il réécrit aussi les entités et les chunks.
+- En solo, l'inventaire de l'hôte est relu dans `level.dat`, pas dans `playerdata`.
+- Restent à 5 min : succès, statistiques, objets posés au sol et autres entités. Mettre le jeu en pause en solo enregistre tout.
+- Duo et Soul Link sont dans le même profil : Duo laisse Soul Link enregistrer.
