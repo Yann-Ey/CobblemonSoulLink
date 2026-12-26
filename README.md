@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" width="256" alt="Logo de Cobblemon Soul Link">
+</p>
+
 # Cobblemon Soul Link
 
 Mod Fabric 1.21.1 pour Cobblemon 1.8.4 : une aventure à deux où les Pokémon sont liés par paires.
